@@ -138,6 +138,7 @@ struct cardiac
 	int ecg_indicator;
 	int bp_cuff;
 	int arrest;
+	int low_bpm_alarm;   // 1 if low BPM alarm active
 };
 
 struct scenario
@@ -477,6 +478,10 @@ std::string GetLastErrorAsString(void);
 void initializeConfiguration(void);
 int getKeys(void);
 __int64 getDcode(void);
+
+// Alarm helpers
+void AddAlarm(const char* alarmName);
+void RemoveAlarm(const char* alarmName);
 
 // Shared Parse functions
 int cardiac_parse(const char* elem, const char* value, struct cardiac* card);

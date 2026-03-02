@@ -1197,6 +1197,9 @@ sendStatus(void)
 	htmlReply += ",\n";
 	_itoa_s(simmgr_shm->status.cardiac.arrest, buffer, 256, 10);
 	makejson("arrest", buffer);
+	htmlReply += ",\n";
+	_itoa_s(simmgr_shm->status.cardiac.low_bpm_alarm, buffer, 256, 10);
+	makejson("low_bpm_alarm", buffer);
 	htmlReply += "\n},\n";
 
 	htmlReply += " \"respiration\" : {\n";

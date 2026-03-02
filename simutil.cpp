@@ -51,6 +51,52 @@ initSHM(void )
 
 	return (0);
 }
+
+/*
+ * AddAlarm
+ * Add a named alarm into the event list so it can be displayed/handled by other components
+ */
+void AddAlarm(const char* alarmName)
+{
+    char buf[STR_SIZE];
+
+    if (!alarmName) return;
+
+    sprintf_s(buf, STR_SIZE, "alarm_on:%s", alarmName);
+    if (takeInstructorLock() == 0)
+    {
+        addEvent(buf);
+        releaseInstructorLock();
+    }
+    else
+    {
+        // fallback: append as comment
+        addComment(buf);
+    }
+}
+
+/*
+ * RemoveAlarm
+ * Clear a named alarm
+ */
+void RemoveAlarm(const char* alarmName)
+{
+    char buf[STR_SIZE];
+
+    if (!alarmName) return;
+
+    sprintf_s(buf, STR_SIZE, "alarm_off:%s", alarmName);
+    if (takeInstructorLock() == 0)
+    {
+        addEvent(buf);
+        releaseInstructorLock();
+    }
+    else
+    {
+        // fallback: append as comment
+        addComment(buf);
+    }
+}
 /*
  * Function: getTimeStr
  *

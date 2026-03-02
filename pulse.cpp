@@ -35,6 +35,8 @@
  * Copyright (C) 2016-2018 Terence Kelleher. All rights reserved.
  *
  */
+bool lowBpmAlarmActive = false;
+
 
 #include "vetsim.h"
 
@@ -144,6 +146,16 @@ resetVpc(void)
 	beatPhase = 0;
 	vpcState = 0;
 	vpcCount = 0;
+}
+
+// Alert helper: show a message box when BPM is below threshold
+static void
+check_and_alert_bpm(int bpm)
+{
+    if (bpm < 60)
+    {
+        MessageBoxW(NULL, L"Waarschuwing: BPM is onder 60!", L"BPM Alert", MB_OK | MB_ICONEXCLAMATION);
+    }
 }
 
 /* vpcState is set at the beginning of a sinus cycle where VPCs will follow.
@@ -481,6 +493,27 @@ pulseTask(void )
 	pulseSema.lock();
 	set_pulse_rate(currentPulseRate);
 	pulseSema.unlock();
+
+	// Low BPM alarm handling on startup/init
+	if (currentPulseRate < 60 && !lowBpmAlarmActive)
+	{
+		lowBpmAlarmActive = true;
+		// Trigger alarm
+		check_and_alert_bpm(currentPulseRate);
+		// Notify alarm manager
+		AddAlarm("LOW BPM");
+	}
+	else if (currentPulseRate >= 60 && lowBpmAlarmActive)
+	{
+		lowBpmAlarmActive = false;
+		// Alarm reset
+		RemoveAlarm("LOW BPM");
+	}
+	// reflect alarm state in shared memory
+	if (simmgr_shm)
+	{
+		simmgr_shm->status.cardiac.low_bpm_alarm = lowBpmAlarmActive ? 1 : 0;
+	}
 	simmgr_shm->status.cardiac.pulseCount = 0;
 	simmgr_shm->status.cardiac.pulseCountVpc = 0;
 
@@ -883,6 +916,31 @@ pulseProcessChild(void)
 			set_pulse_rate(simmgr_shm->status.cardiac.rate);
 			currentPulseRate = simmgr_shm->status.cardiac.rate;
 			pulseSema.unlock();
+#ifdef DEBUG
+			sprintf_s(p_msg, "Set Pulse to %d", currentPulseRate);
+			log_message("", p_msg);
+#endif
+
+			// Low BPM alarm handling on change
+			if (currentPulseRate < 60 && !lowBpmAlarmActive)
+			{
+				lowBpmAlarmActive = true;
+				// Trigger alarm
+				check_and_alert_bpm(currentPulseRate);
+			// Notify alarm manager
+			AddAlarm("LOW BPM");
+			}
+			else if (currentPulseRate >= 60 && lowBpmAlarmActive)
+			{
+				lowBpmAlarmActive = false;
+				// Alarm reset
+			RemoveAlarm("LOW BPM");
+			}
+		// reflect alarm state in shared memory
+		if (simmgr_shm)
+		{
+			simmgr_shm->status.cardiac.low_bpm_alarm = lowBpmAlarmActive ? 1 : 0;
+		}
 #ifdef DEBUG
 			sprintf_s(p_msg, "Set Pulse to %d", currentPulseRate);
 			log_message("", p_msg);
